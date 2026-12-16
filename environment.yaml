@@ -7,10 +7,11 @@ dependencies:
   - numpy
   - matplotlib
   - scikit-learn
+  - pandas
   - pip:
       - torch
       - torchvision
       - optuna
       - tsai
+      - streamlit
       - fastdownload==0.0.8
-      - gradio        # o streamlit, segun la interfaz web que uses

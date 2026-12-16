@@ -1,0 +1,17 @@
+{
+  "study_name": "olivetti_cvae_d64_cnn1d_cfad0768e0",
+  "best_params": {
+    "lr": 0.0010618625484364024,
+    "weight_decay": 9.468133402185076e-05,
+    "batch_size": 16,
+    "channels": 16,
+    "kernel": 5,
+    "dropout": 0.2
+  },
+  "best_value": 0.9700000882148743,
+  "best_epoch": 15,
+  "checkpoint": "C:\\Users\\miche\\OneDrive\\Escritorio\\Universidad\\8vo Semestre\\Deep Learning\\Labs\\DL-2026-02-L03\\results\\optuna\\olivetti_cvae_d64_cnn1d_cfad0768e0\\trial_9.pt",
+  "n_complete": 7,
+  "n_pruned": 3,
+  "out_dir": "C:\\Users\\miche\\OneDrive\\Escritorio\\Universidad\\8vo Semestre\\Deep Learning\\Labs\\DL-2026-02-L03\\results\\optuna\\olivetti_cvae_d64_cnn1d_cfad0768e0"
+}

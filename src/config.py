@@ -33,7 +33,7 @@ LFW_RESIZE = 0.5                   # 128 x 0.5 = 64 -> imágenes de 64 x 64
 
 # ---------------------------------------------------------------- Autoencoders
 BATCH_SIZE = 32
-EPOCHS_AE = 30       # segun notebook
+EPOCHS_AE = 100
 LR_AE = 1e-3         # Adam del notebook
 PATIENCE = 10        # parada temprana (AE y clasificadores)
 MIN_DELTA_AE = 1e-6  # mejora minima de la perdida de VAL
