@@ -1,0 +1,16 @@
+name: dl-lab3
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - numpy
+  - matplotlib
+  - scikit-learn
+  - pip:
+      - torch
+      - torchvision
+      - optuna
+      - tsai
+      - fastdownload==0.0.8
+      - gradio        # o streamlit, segun la interfaz web que uses
