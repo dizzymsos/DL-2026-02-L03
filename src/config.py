@@ -26,7 +26,6 @@ TEST_SIZE = 0.25     # primero se reserva 25 % para TEST
 VAL_SIZE = 0.20      # del 75 % restante, 20 % para VAL (~60/15/25)
 
 # LFW (versión funneled de sklearn). Las fotos originales son 250 x 250.
-# POR CONFIRMAR: el PPT pide usar "el subconjunto del laboratorio anterior".
 LFW_MIN_FACES = 10                 # fotos mínimas por identidad
 LFW_CROP = ((69, 197), (61, 189))  # (filas, columnas): recorte cuadrado 128 x 128
 LFW_RESIZE = 0.5                   # 128 x 0.5 = 64 -> imágenes de 64 x 64
@@ -39,11 +38,9 @@ PATIENCE = 10        # parada temprana (AE y clasificadores)
 MIN_DELTA_AE = 1e-6  # mejora minima de la perdida de VAL
 
 # CVAE: peso de la KL. 
-"""ejemplo del ppt, escoger y justificar opción"""
 BETA_KL = 0.1
 
 # CAAE: peso de la perdida adversarial del encoder.
-"""ppt no da valor, hay q definirlo y justificarlo"""
 LAMBDA_ADV = 1.0
 # CAAE: lr de opt_E y opt_D. Con Adam, el paso casi no depende de lambda_adv,
 # así que la fuerza adversarial se controla con este lr (validado con VAL).
