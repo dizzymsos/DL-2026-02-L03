@@ -1,0 +1,15 @@
+{
+  "study_name": "lfw_cvae_d32_fcn_9097a06d14",
+  "best_params": {
+    "lr": 0.0028489590310213637,
+    "weight_decay": 3.8158264832008966e-05,
+    "batch_size": 32,
+    "width": 32
+  },
+  "best_value": 0.052255433052778244,
+  "best_epoch": 30,
+  "checkpoint": "/home/alumnos/pregrado/michelle.olivares/DL-2026-02-L03/results/optuna/lfw_cvae_d32_fcn_9097a06d14/trial_8.pt",
+  "n_complete": 6,
+  "n_pruned": 4,
+  "out_dir": "/home/alumnos/pregrado/michelle.olivares/DL-2026-02-L03/results/optuna/lfw_cvae_d32_fcn_9097a06d14"
+}

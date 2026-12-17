@@ -1,15 +1,15 @@
 {
-  "study_name": "olivetti_cvae_d32_fcn_20548dfa79",
+  "study_name": "olivetti_cvae_d32_fcn_f382e3d2ee",
   "best_params": {
-    "lr": 0.0028489590310213637,
-    "weight_decay": 3.8158264832009034e-05,
+    "lr": 0.0026163616124778937,
+    "weight_decay": 0.00012309176375639591,
     "batch_size": 32,
     "width": 32
   },
-  "best_value": 0.794285774230957,
-  "best_epoch": 45,
-  "checkpoint": "C:\\Users\\miche\\OneDrive\\Escritorio\\Universidad\\8vo Semestre\\Deep Learning\\Labs\\DL-2026-02-L03\\results\\optuna\\olivetti_cvae_d32_fcn_20548dfa79\\trial_8.pt",
+  "best_value": 0.7991666793823242,
+  "best_epoch": 49,
+  "checkpoint": "/home/alumnos/pregrado/michelle.olivares/DL-2026-02-L03/results/optuna/olivetti_cvae_d32_fcn_f382e3d2ee/trial_5.pt",
   "n_complete": 6,
   "n_pruned": 4,
-  "out_dir": "C:\\Users\\miche\\OneDrive\\Escritorio\\Universidad\\8vo Semestre\\Deep Learning\\Labs\\DL-2026-02-L03\\results\\optuna\\olivetti_cvae_d32_fcn_20548dfa79"
+  "out_dir": "/home/alumnos/pregrado/michelle.olivares/DL-2026-02-L03/results/optuna/olivetti_cvae_d32_fcn_f382e3d2ee"
 }
