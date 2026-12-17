@@ -1,4 +1,4 @@
-"""Interfaz web del Laboratorio 03 
+"""Interfaz web del Laboratorio 03
 
 Una foto pasa por el encoder congelado; su código z se normaliza con las
 estadísticas de TRAIN y lo clasifica la CNN 1D propia o la FCN-1D.
@@ -104,31 +104,107 @@ def load_summary(dataset):
     return df.sort_values("test_macro_f1_mean", ascending=False).reset_index(drop=True)
 
 
-def comparison_chart(df, selected):
-    """Barras horizontales ordenadas, con barra de error y la combinación elegida marcada."""
-    order = df["Combinación"].tolist()
-    base = alt.Chart(df).encode(
-        y=alt.Y("Combinación:N", sort=order, title=None, axis=alt.Axis(labelLimit=260)),
+def theme_inks():
+    """Colores de texto y marcas según el tema (claro u oscuro) que está viendo el usuario."""
+    try:
+        dark = st.context.theme.type == "dark"
+    except Exception:   # versiones sin st.context.theme: asumir claro
+        dark = False
+    return {"strong": "#f5f5f5" if dark else "#191919",
+            "muted": "#b4b4b4" if dark else "#666666"}
+
+
+METRICS = {   # nombre: (columna base, ¿mayor es mejor?, formato)
+    "Macro-F1 TEST": ("test_macro_f1", True, ".3f"),
+    "Accuracy TEST": ("test_accuracy", True, ".3f"),
+    "MSE por píxel (TEST)": ("test_mse", False, ".5f"),
+    "Tiempo encoder (s)": ("enc_time_s", False, ".1f"),
+    "Tiempo clasificador (s)": ("clf_time_s", False, ".1f"),
+    "Parámetros clasificador": ("clf_params", False, ",.0f"),
+}
+ACCENT = ORANGE   # borde de la combinación elegida: visible en tema claro y oscuro
+
+
+def heatmap(df, metric, selected):
+    """Grilla encoder x d por clasificador; más oscuro = mejor según la métrica elegida."""
+    col, higher_better, fmt = METRICS[metric]
+    ink = theme_inks()
+    data = df.copy()
+    mean_col = f"{col}_mean" if f"{col}_mean" in data else col
+    std_col = f"{col}_std" if f"{col}_std" in data else None
+    data["valor"] = data[mean_col].astype(float)
+    score = data["valor"] if higher_better else -data["valor"]
+    span = score.max() - score.min()
+    data["nivel"] = (score - score.min()) / span if span > 0 else 1.0   # 0 = peor, 1 = mejor
+    best = data["nivel"].idxmax()
+
+    def cell_text(i, r):
+        value = format(r["valor"], fmt)
+        if std_col and not np.isnan(r[std_col]):
+            value += " ± " + format(r[std_col], fmt)
+        return ("★ " if i == best else "") + value
+
+    data["texto"] = [cell_text(i, r) for i, r in data.iterrows()]
+    data["Encoder"] = data["encoder"].map(ENC_NAMES)
+    data["d"] = "d=" + data["latent_dim"].astype(str)
+    is_selected = alt.datum["Combinación"] == selected
+    color_scale = alt.Scale(scheme="blues", domain=[0, 1])   # misma escala en ambas grillas
+
+    def grid(clf_label):
+        part = data[data["Clasificador"] == clf_label]
+        base = alt.Chart(part).encode(
+            x=alt.X("d:N", title=None, axis=alt.Axis(orient="top", labelAngle=0, labelFontSize=12)),
+            y=alt.Y("Encoder:N", sort=list(ENC_NAMES.values()), title=None,
+                    axis=alt.Axis(labelFontSize=12)))
+        cells = base.mark_rect(cornerRadius=4).encode(
+            color=alt.Color("nivel:Q", scale=color_scale, legend=None),
+            stroke=alt.condition(is_selected, alt.value(ACCENT), alt.value(None)),
+            strokeWidth=alt.condition(is_selected, alt.value(4), alt.value(0)),
+            tooltip=[alt.Tooltip("Combinación:N"),
+                     alt.Tooltip("valor:Q", title=metric, format=fmt)])
+        text = base.mark_text(fontSize=13).encode(
+            text="texto:N",
+            color=alt.condition(alt.datum.nivel > 0.55, alt.value("#ffffff"), alt.value("#191919")))
+        return alt.layer(cells, text).properties(
+            width=190, height=62 * 3,
+            title=alt.TitleParams(clf_label, color=ink["strong"], fontSize=14))
+
+    # autosize "pad": Vega-Lite no admite "fit" en gráficos concatenados
+    return alt.hconcat(*[grid(c) for c in CLF_SHORT.values()], spacing=40).properties(
+        autosize=alt.AutoSizeParams(type="pad"))
+
+
+def quality_cost_chart(df, cost, selected):
+    """Macro-F1 frente al costo: arriba a la izquierda = mejor y más barato."""
+    ink = theme_inks()
+    data = df.copy()
+    if cost == "Tiempo de entrenamiento (s)":
+        data["costo"] = data["enc_time_s_mean"] + data["clf_time_s_mean"]
+        x_title = "Tiempo de entrenamiento: encoder + clasificador (s, media)"
+    else:
+        data["costo"] = data["enc_params"] + data["clf_params"]
+        x_title = "Parámetros para reconocer: encoder + clasificador"
+    data["Encoder"] = data["encoder"].map(ENC_NAMES)
+    data["d"] = data["latent_dim"].astype(str)
+    is_selected = alt.datum["Combinación"] == selected
+    base = alt.Chart(data).encode(
+        x=alt.X("costo:Q", title=x_title, scale=alt.Scale(zero=False)),
+        y=alt.Y("test_macro_f1_mean:Q", title="Macro-F1 TEST (media ± desv.)",
+                scale=alt.Scale(zero=False)))
+    errors = base.mark_rule(opacity=0.5, color=ink["muted"]).encode(y="inferior:Q", y2="superior:Q")
+    points = base.mark_point(filled=True, size=140, opacity=0.9).encode(
+        color=alt.Color("Clasificador:N", scale=alt.Scale(domain=list(CLF_SHORT.values()),
+                                                          range=[BLUE, ORANGE])),
+        shape=alt.Shape("Encoder:N", sort=list(ENC_NAMES.values()),
+                        legend=alt.Legend(symbolFillColor=ink["muted"], symbolStrokeColor=ink["muted"])),
         tooltip=[alt.Tooltip("Combinación:N"),
-                 alt.Tooltip("test_macro_f1_mean:Q", title="Macro-F1 (media)", format=".3f"),
+                 alt.Tooltip("test_macro_f1_mean:Q", title="Macro-F1", format=".3f"),
                  alt.Tooltip("test_macro_f1_std:Q", title="Desviación", format=".3f"),
-                 alt.Tooltip("test_accuracy_mean:Q", title="Accuracy", format=".3f"),
-                 alt.Tooltip("test_mse_mean:Q", title="MSE por píxel", format=".5f"),
-                 alt.Tooltip("enc_time_s_mean:Q", title="Tiempo encoder (s)", format=".1f"),
-                 alt.Tooltip("clf_params:Q", title="Parámetros clasificador", format=",")])
-    bars = base.mark_bar(cornerRadiusEnd=4, height={"band": 0.7}).encode(
-        x=alt.X("test_macro_f1_mean:Q", title="Macro-F1 TEST (media ± desv., 3 semillas)",
-                scale=alt.Scale(domain=[0, 1])),
-        color=alt.Color("Clasificador:N", title="Clasificador",
-                        scale=alt.Scale(domain=list(CLF_SHORT.values()), range=[BLUE, ORANGE])),
-        stroke=alt.condition(alt.datum["Combinación"] == selected, alt.value("#191919"),
-                             alt.value(None)),
-        strokeWidth=alt.condition(alt.datum["Combinación"] == selected, alt.value(2),
-                                  alt.value(0)))
-    errors = base.mark_rule(color="#191919").encode(x="inferior:Q", x2="superior:Q")
-    labels = base.mark_text(align="left", dx=4, color="#666666").encode(
-        x="superior:Q", text=alt.Text("test_macro_f1_mean:Q", format=".3f"))
-    return (bars + errors + labels).properties(height=34 * len(df))
+                 alt.Tooltip("costo:Q", title="Costo", format=",.1f")])
+    ring = base.mark_point(size=480, strokeWidth=2.5, color=ACCENT).transform_filter(is_selected)
+    labels = base.mark_text(dx=10, align="left", fontSize=11, color=ink["muted"]).encode(
+        text=alt.Text("d:N", format="")).transform_calculate(d="'d=' + datum.d")
+    return (errors + points + ring + labels).properties(height=380)
 
 
 def ties_with_best(df):
@@ -236,10 +312,22 @@ with tab_grid:
     grid = pd.DataFrame(rows).T.reindex([o for o in order if o in rows])
     grid = grid[[c for c in CLF_SHORT.values() if c in grid.columns]]
 
+    try:
+        dark_theme = st.context.theme.type == "dark"
+    except Exception:
+        dark_theme = False
+    # fondo y texto juntos, para que se lean en tema claro y oscuro
+    if dark_theme:
+        ok_style = "background-color: #1f4d2b; color: #d7f5de"
+        bad_style = "background-color: #5c2323; color: #fbdede"
+    else:
+        ok_style = "background-color: #e3f4e6; color: #14532d"
+        bad_style = "background-color: #fbe4e4; color: #7f1d1d"
+
     def color_cell(value):
         if not isinstance(value, str) or real is None:
             return ""
-        return "background-color: #e3f4e6" if value.startswith("✓") else "background-color: #fbe4e4"
+        return ok_style if value.startswith("✓") else bad_style
 
     with right:
         st.dataframe(grid.style.map(color_cell), width="stretch")
@@ -255,12 +343,19 @@ with tab_cmp:
         st.warning("Falta results/<base>/final_summary.csv: corre main.py --stage final.")
     else:
         selected = combo_name(encoder, d, classifier)
-        st.caption("Resultados del Paso 8 guardados en final_summary.csv. "
-                   f"La combinación elegida en la barra lateral ({selected}) va con borde oscuro.")
-        st.altair_chart(comparison_chart(summary, selected), width="stretch")
+        st.caption("Resultados del Paso 8 guardados en final_summary.csv (media de 3 semillas); "
+                   f"la app no vuelve a evaluar TEST. Borde naranjo = elegida en la barra lateral "
+                   f"({selected}).")
+
+        st.subheader("¿Qué combinación es mejor en cada métrica?")
+        metric = st.segmented_control("Métrica", list(METRICS), default="Macro-F1 TEST")
+        metric = metric or "Macro-F1 TEST"
+        better = "mayor" if METRICS[metric][1] else "menor"
+        st.altair_chart(heatmap(summary, metric, selected), width="content")
+        st.caption(f"Más oscuro = mejor ({better} es mejor en esta métrica). ★ = mejor celda.")
 
         best, ties = ties_with_best(summary)
-        st.subheader(f"Mejor media: {best['Combinación']}")
+        st.subheader(f"Mejor macro-F1: {best['Combinación']}")
         c2, c3, c4 = st.columns(3)
         c2.metric("Macro-F1 TEST", f"{best['test_macro_f1_mean']:.3f} ± {best['test_macro_f1_std']:.3f}")
         c3.metric("Accuracy TEST", f"{best['test_accuracy_mean']:.3f}")
@@ -271,6 +366,12 @@ with tab_cmp:
                     "así que con tres semillas no se puede afirmar que sea superior.")
         else:
             st.success("Ninguna otra combinación se superpone con su intervalo media ± desviación.")
+
+        st.subheader("Calidad frente a costo")
+        cost = st.radio("Costo", ["Tiempo de entrenamiento (s)", "Parámetros"], horizontal=True)
+        st.altair_chart(quality_cost_chart(summary, cost, selected), width="stretch")
+        st.caption("Arriba a la izquierda = mejor reconocimiento con menor costo. "
+                   "Color = clasificador, forma = encoder, etiqueta = d. Pasa el mouse por un punto.")
 
         with st.expander("Tabla completa"):
             table = summary[["Combinación", "test_macro_f1_mean", "test_macro_f1_std",
