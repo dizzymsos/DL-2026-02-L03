@@ -121,12 +121,18 @@ def plot_f1_bars(summary, path, title):
         pos = x - 0.4 + width * (j + 0.5)
         ax.bar(pos, means, width * 0.92, color=CLF_COLORS[clf], label=CLF_NAMES[clf])
         ax.errorbar(pos, means, yerr=stds, fmt="none", ecolor=TEXT, elinewidth=1, capsize=3)
-        for p, m in zip(pos, means):
-            if not np.isnan(m):
+        for p, m, sd in zip(pos, means, stds):
+            if np.isnan(m):
+                continue
+            if m >= 0.12:   # barra alta: valor dentro, en blanco
                 ax.text(p, 0.02, f"{m:.2f}", ha="center", va="bottom", fontsize=8, color="white")
+            else:           # barra baja: valor sobre la barra de error, en gris
+                ax.text(p, m + (0 if np.isnan(sd) else sd) + 0.015, f"{m:.2f}", ha="center",
+                        va="bottom", fontsize=8, color=TEXT2)
     ax.set_xticks(x, [f"{ENC_NAMES[e]}\nd={d}" for e, d in groups])
     ax.set(ylim=(0, 1.05), ylabel="Macro-F1 TEST", title=title)
     ax.grid(axis="x", visible=False)
+    ax.set_axisbelow(True)   # la grilla queda detrás de las barras
     ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
     fig.tight_layout()
     return _save(fig, path)

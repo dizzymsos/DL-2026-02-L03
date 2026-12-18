@@ -29,7 +29,7 @@ from src.utils import (count_parameters, device_info, load_checkpoint, save_chec
                        set_seed)
 
 RUN_KEYS = ["dataset", "encoder", "latent_dim", "classifier", "seed"]
-
+DATASET_TITLES = {"olivetti": "Olivetti", "lfw": "LFW"}
 
 def encoder_parameter_count(model):
     """Parámetros que usa encode(x) para reconocer (sin decoder ni discriminador)."""
@@ -245,7 +245,7 @@ class ExperimentRunner:
         if summary_path.exists():
             summary = pd.read_csv(summary_path)
             plot_f1_bars(summary, fig_dir / "macro_f1_test.png",
-                         f"{self.dataset.capitalize()}: macro-F1 TEST (media ± desv., 3 semillas)")
+                         f"{DATASET_TITLES.get(self.dataset, self.dataset)}: macro-F1 TEST (media ± desv., 3 semillas)")
             table = results_table(summary)
             table.to_csv(self.out / "tabla_resultados.csv", index=False)
             (self.out / "tabla_resultados.md").write_text(to_markdown(table), encoding="utf-8")
